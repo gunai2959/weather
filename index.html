@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>심플 날씨 앱</title>
+    <style>
+        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #f0f2f5; }
+        .card { background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: center; }
+        h1 { margin-bottom: 0.5rem; }
+        #temp { font-size: 3rem; font-weight: bold; color: #ff5e5e; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>현재 기온</h1>
+        <div id="temp">로딩 중...</div>
+        <p id="date"></p>
+    </div>
+
+    <script>
+        async function fetchWeather() {
+            // 오늘 날짜 및 시간 계산 (기상청 API 형식: YYYYMMDD, HH00)
+            const now = new Date();
+            const baseDate = now.toISOString().slice(0, 10).replace(/-/g, "");
+            let hours = now.getHours();
+            if (now.getMinutes() < 40) hours -= 1; // 기상청 실황은 매시 40분 이후 업데이트됨
+            const baseTime = String(hours).padStart(2, '0') + "00";
+
+            // 서울 좌표 (추후 Geolocation으로 nx, ny 변환 로직 추가 가능)
+            const nx = 60;
+            const ny = 127;
+
+            try {
+                // 우리가 만든 Vercel Serverless Function 호출
+                const response = await fetch(`/api/weather?nx=${nx}&ny=${ny}&baseDate=${baseDate}&baseTime=${baseTime}`);
+                const data = await response.json();
+                
+                // 기온 데이터 찾기 (T1H: 기온)
+                const items = data.response.body.items.item;
+                const tempItem = items.find(i => i.category === "T1H");
+                
+                document.getElementById('temp').innerText = tempItem.obsrValue + "°C";
+                document.getElementById('date').innerText = `${baseDate} ${baseTime} 기준`;
+            } catch (err) {
+                document.getElementById('temp').innerText = "에러 발생";
+                console.error(err);
+            }
+        }
+
+        fetchWeather();
+    </script>
+</body>
+</html>
